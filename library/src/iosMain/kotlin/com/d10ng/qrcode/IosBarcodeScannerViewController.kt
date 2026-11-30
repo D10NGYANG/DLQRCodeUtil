@@ -43,9 +43,7 @@ internal class BarcodeScannerController(
     private var pendingDismissal = false
     private var lastMetadataTime = Double.NEGATIVE_INFINITY
     private val observers = mutableListOf<Any>()
-    private val closeButton = UIButton.buttonWithType(UIButtonTypeSystem)
-    private val torchButton = UIButton.buttonWithType(UIButtonTypeSystem)
-    private val instruction = UILabel()
+    private var overlay: ScannerOverlayView? = null
     private var torchRequested = false
     private val metadataDelegate = MetadataDelegate(this)
 
@@ -60,22 +58,12 @@ internal class BarcodeScannerController(
         view.layer.insertSublayer(previewLayer, 0u)
         active = UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive
         if (showControls) {
-            closeButton.setTitle("关闭", UIControlStateNormal)
-            closeButton.setTitleColor(UIColor.whiteColor, UIControlStateNormal)
-            closeButton.accessibilityLabel = "取消扫描"
-            closeButton.addTarget(this, NSSelectorFromString("cancelScan"), UIControlEventTouchUpInside)
-            torchButton.setTitle("手电筒", UIControlStateNormal)
-            torchButton.setTitleColor(UIColor.whiteColor, UIControlStateNormal)
-            torchButton.accessibilityLabel = "打开手电筒"
-            torchButton.hidden = true
-            torchButton.addTarget(this, NSSelectorFromString("toggleTorch"), UIControlEventTouchUpInside)
-            instruction.text = "扫描二维码或条形码"
-            instruction.textColor = UIColor.whiteColor
-            instruction.textAlignment = NSTextAlignmentCenter
-            instruction.font = UIFont.systemFontOfSize(16.0)
-            view.addSubview(closeButton)
-            view.addSubview(torchButton)
-            view.addSubview(instruction)
+            overlay = ScannerOverlayView().also {
+                it.closeButton.addTarget(this, NSSelectorFromString("cancelScan"), UIControlEventTouchUpInside)
+                it.torchButton.addTarget(this, NSSelectorFromString("toggleTorch"), UIControlEventTouchUpInside)
+                view.addSubview(it)
+            }
+            observe(UIAccessibilityReduceMotionStatusDidChangeNotification) { updateRunning() }
         }
         observe(UIApplicationWillResignActiveNotification) {
             active = false
@@ -87,6 +75,8 @@ internal class BarcodeScannerController(
             updateRunning()
         }
     }
+
+    override fun preferredStatusBarStyle(): UIStatusBarStyle = UIStatusBarStyleLightContent
 
     override fun viewDidAppear(animated: Boolean) {
         super.viewDidAppear(animated)
@@ -113,13 +103,7 @@ internal class BarcodeScannerController(
     override fun viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         previewLayer.frame = view.bounds
-        val width = view.bounds.useContents { size.width }
-        val height = view.bounds.useContents { size.height }
-        val top = view.safeAreaInsets.useContents { top }
-        val bottom = view.safeAreaInsets.useContents { bottom }
-        closeButton.setFrame(CGRectMake(12.0, top + 8.0, 72.0, 48.0))
-        torchButton.setFrame(CGRectMake(width - 104.0, top + 8.0, 92.0, 48.0))
-        instruction.setFrame(CGRectMake(16.0, height - bottom - 72.0, width - 32.0, 44.0))
+        overlay?.setFrame(view.bounds)
         val connection = previewLayer.connection ?: return
         val orientation = view.window?.windowScene?.interfaceOrientation ?: UIInterfaceOrientationPortrait
         val modernRotation = NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(cValue {
@@ -172,8 +156,7 @@ internal class BarcodeScannerController(
         checkMainThread()
         if (closed || !ready || !visible || !active || paused) return
         torchRequested = enabled
-        torchButton.setTitle(if (enabled) "关闭手电筒" else "手电筒", UIControlStateNormal)
-        torchButton.accessibilityLabel = if (enabled) "关闭手电筒" else "打开手电筒"
+        overlay?.setTorchEnabled(enabled)
         withDevice { device ->
             val mode = if (enabled) AVCaptureTorchModeOn else AVCaptureTorchModeOff
             if (device.hasTorch && device.isTorchModeSupported(mode)) device.torchMode = mode
@@ -321,7 +304,7 @@ internal class BarcodeScannerController(
                 } else {
                     previewLayer.session = session
                     ready = true
-                    torchButton.hidden = !device.hasTorch
+                    overlay?.setTorchAvailable(device.hasTorch)
                     observe(AVCaptureSessionRuntimeErrorNotification, session) {
                         finish(ScanResult.Failure(ScanError.CAMERA_ERROR, "Camera capture stopped unexpectedly"))
                     }
@@ -339,10 +322,10 @@ internal class BarcodeScannerController(
 
     private fun updateRunning() {
         val shouldRun = ready && visible && active && !paused && !closed
+        overlay?.setScanning(shouldRun, UIAccessibilityIsReduceMotionEnabled())
         if (!shouldRun) {
             torchRequested = false
-            torchButton.setTitle("手电筒", UIControlStateNormal)
-            torchButton.accessibilityLabel = "打开手电筒"
+            overlay?.setTorchEnabled(false)
         }
         dispatch_async(sessionQueue) {
             val session = captureSession ?: return@dispatch_async
@@ -400,6 +383,7 @@ internal class BarcodeScannerController(
         if (closed) return
         closed = true
         ready = false
+        overlay?.setScanning(false, UIAccessibilityIsReduceMotionEnabled())
         val completion = callback
         callback = null
         observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }

@@ -5,7 +5,6 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -28,8 +27,8 @@ class ScanFlowTest {
         compose.onNodeWithText("SN / 扫描内容").performTextInput("00123456")
         withScanner { activity ->
             instrumentation.runOnMainSync {
-                val button = descendants(activity.window.decorView).filterIsInstance<Button>()
-                    .first { it.text.toString() in setOf("Close", "关闭") }
+                val button = descendants(activity.window.decorView)
+                    .first { it.contentDescription?.toString() in setOf("Close", "关闭") }
                 button.performClick()
             }
         }

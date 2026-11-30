@@ -1,8 +1,10 @@
-# DLQRCodeUtil 1.0.0
+# DLQRCodeUtil 1.0.1
 
 离线二维码与条形码扫描库，支持 **Android 8.0 / API 26+** 和 **iOS 15.4+**。Kotlin Multiplatform 共享配置、码型与结果；Android 使用 CameraX + ZXing Java，iOS 使用系统 AVFoundation。库本身不依赖 Compose、SwiftUI、Google Play services 或在线模型。
 
 **1.0.0 是破坏性升级，已于 2026-11-30 发布到公共 Maven 与 Nexus。** 从 0.1.2 升级请先读[迁移说明](docs/migration-1.0.0.md)。
+
+当前 `1.0.1` 恢复了原版沉浸式扫码界面、圆形控件和绿色扫线动画，接口兼容 `1.0.0`。内置扫码页的视觉约定与验证范围见[扫码界面说明](docs/scanner-ui.md)。
 
 ## 能力与范围
 
@@ -16,7 +18,7 @@
 
 ## 添加依赖
 
-发布坐标为 `com.github.D10NGYANG:DLQRCodeUtil:1.0.0`。也可从源码生成本地 Maven 产物：
+发布坐标为 `com.github.D10NGYANG:DLQRCodeUtil:1.0.1`。也可从源码生成本地 Maven 产物：
 
 ```shell
 ./gradlew :library:publishAllPublicationsToBuildRepository
@@ -39,7 +41,7 @@ Android 工程通过 Gradle metadata 自动选择 Android 变体：
 
 ```kotlin
 dependencies {
-    implementation("com.github.D10NGYANG:DLQRCodeUtil:1.0.0")
+    implementation("com.github.D10NGYANG:DLQRCodeUtil:1.0.1")
 }
 ```
 
@@ -48,12 +50,12 @@ KMP 工程放在公共依赖中：
 ```kotlin
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("com.github.D10NGYANG:DLQRCodeUtil:1.0.0")
+        implementation("com.github.D10NGYANG:DLQRCodeUtil:1.0.1")
     }
 }
 ```
 
-公共代码只能使用 `BarcodeFormat`、`CameraFacing`、`ScanOptions`、`Barcode`、`ScanResult` 和 `ScanError`；相机入口分别位于 `androidMain` / `iosMain`。不支持 Gradle metadata 的 Android 消费方式可显式选择 `DLQRCodeUtil-android:1.0.0`。不再需要 DLAppUtil、DLJetpackComposeUtil 或旧版全包 `-keep` / `-dontwarn` 规则。
+公共代码只能使用 `BarcodeFormat`、`CameraFacing`、`ScanOptions`、`Barcode`、`ScanResult` 和 `ScanError`；相机入口分别位于 `androidMain` / `iosMain`。不支持 Gradle metadata 的 Android 消费方式可显式选择 `DLQRCodeUtil-android:1.0.1`。不再需要 DLAppUtil、DLJetpackComposeUtil 或旧版全包 `-keep` / `-dontwarn` 规则。
 
 ### Android 消费者的 Kotlin 版本
 

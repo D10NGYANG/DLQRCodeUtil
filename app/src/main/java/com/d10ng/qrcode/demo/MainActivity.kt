@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         Text("DLQRCodeUtil", style = MaterialTheme.typography.headlineMedium)
-                        Text("1.0.0 · 离线扫码", style = MaterialTheme.typography.titleMedium)
+                        Text("1.0.1 · 离线扫码", style = MaterialTheme.typography.titleMedium)
                         OutlinedTextField(
                             value = input,
                             onValueChange = { input = it },

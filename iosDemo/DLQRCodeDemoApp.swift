@@ -1,5 +1,8 @@
 import SwiftUI
 import DLQRCodeUtil
+#if DEBUG
+import AVFoundation
+#endif
 
 @main
 struct DLQRCodeDemoApp: App {
@@ -8,6 +11,9 @@ struct DLQRCodeDemoApp: App {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("--verify-navigation") {
                 NavigationRegressionScreen()
+            } else if ProcessInfo.processInfo.arguments.contains("--preview-scanner-ui") {
+                ScannerOverlayPreviewScreen()
+                    .ignoresSafeArea()
             } else {
                 ScannerDemo()
             }
@@ -19,6 +25,88 @@ struct DLQRCodeDemoApp: App {
 }
 
 #if DEBUG
+/// A paused real scanner over a labelled mock background; never opens a camera or emits success.
+private struct ScannerOverlayPreviewScreen: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController { ScannerOverlayPreviewController() }
+    func updateUIViewController(_ controller: UIViewController, context: Context) {}
+}
+
+private final class ScannerOverlayPreviewController: UIViewController {
+    private var scanner: IosBarcodeScanner?
+    private let backdrop = CAGradientLayer()
+    private let previewLabel = UILabel()
+    private var previewTorch = false
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        let scanner = IosBarcodeScanner { [weak self] result in
+            precondition(result is ScanResult.Cancelled, "UI preview must never fabricate a scan result")
+            guard let self else { return }
+            self.scanner?.viewController.willMove(toParent: nil)
+            self.scanner?.viewController.view.removeFromSuperview()
+            self.scanner?.viewController.removeFromParent()
+            self.previewLabel.text = "已退出外观预览 · 未进行扫码"
+        }
+        self.scanner = scanner
+        scanner.pause()
+        let child = scanner.viewController
+        addChild(child)
+        child.view.frame = view.bounds
+        child.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(child.view)
+        child.didMove(toParent: self)
+        backdrop.colors = [UIColor(white: 0.42, alpha: 1).cgColor, UIColor(white: 0.24, alpha: 1).cgColor, UIColor(white: 0.32, alpha: 1).cgColor]
+        backdrop.startPoint = CGPoint(x: 0, y: 0.1)
+        backdrop.endPoint = CGPoint(x: 1, y: 0.9)
+        scanner.previewLayer.addSublayer(backdrop)
+        previewLabel.text = "界面预览 · 无相机"
+        previewLabel.font = .systemFont(ofSize: 12)
+        previewLabel.textColor = .white.withAlphaComponent(0.7)
+        previewLabel.textAlignment = .right
+        view.addSubview(previewLabel)
+        if let torch = findView("dlqr.torch", in: child.view) as? UIButton {
+            torch.isHidden = false
+            findView("dlqr.torchCaption", in: child.view)?.isHidden = false
+            torch.addAction(UIAction { [weak self, weak torch] _ in
+                guard let self, let torch else { return }
+                self.previewTorch.toggle()
+                torch.backgroundColor = self.previewTorch ? .white : .black.withAlphaComponent(0.32)
+                torch.tintColor = self.previewTorch ? UIColor(white: 0.13, alpha: 1) : .white
+                torch.setImage(UIImage(systemName: self.previewTorch ? "flashlight.on.fill" : "flashlight.off.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20)), for: .normal)
+                (self.findView("dlqr.torchCaption", in: child.view) as? UILabel)?.text = self.previewTorch ? "关闭手电筒" : "打开手电筒"
+            }, for: .touchUpInside)
+            torch.superview?.setNeedsLayout()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        backdrop.frame = view.bounds
+        previewLabel.frame = CGRect(x: 84, y: view.safeAreaInsets.top + 20, width: view.bounds.width - view.safeAreaInsets.right - 108, height: 20)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if ProcessInfo.processInfo.arguments.contains("--preview-torch-on"), !previewTorch {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let child = self.scanner?.viewController,
+                      let torch = self.findView("dlqr.torch", in: child.view) as? UIButton else { return }
+                torch.sendActions(for: .touchUpInside)
+            }
+        }
+        if ProcessInfo.processInfo.arguments.contains("--preview-landscape"), #available(iOS 16, *) {
+            view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+        }
+    }
+
+    private func findView(_ identifier: String, in view: UIView) -> UIView? {
+        if view.accessibilityIdentifier == identifier { return view }
+        return view.subviews.lazy.compactMap { self.findView(identifier, in: $0) }.first
+    }
+}
+
 /// This regression needs a real UIApplication host; Kotlin/Native's command-line test runner has none.
 private struct NavigationRegressionScreen: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UINavigationController {
@@ -103,7 +191,7 @@ private struct ScannerDemo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             Text("DLQRCodeUtil").font(.largeTitle.bold())
-            Text("离线扫码 · 1.0.0").foregroundStyle(.secondary)
+            Text("离线扫码 · 1.0.1").foregroundStyle(.secondary)
             Button("扫描二维码或条形码") {
                 qrOnly = false
                 showingScanner = true

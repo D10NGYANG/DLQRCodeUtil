@@ -23,4 +23,6 @@ xcodebuild -project iosDemo/DLQRCodeDemo.xcodeproj \
 
 Debug 的 `--verify-navigation` 在真实 UIKit 应用宿主中执行导航回归：取消交互式返回不终止扫描，随后完成返回只回传一次 `Cancelled`。成功时画面显示 `Navigation regression PASS`，断言失败会终止进程。这个测试需要 `UIApplication` 宿主，不能放进 Kotlin/Native 命令行测试进程。
 
+Debug 的 `--preview-scanner-ui` 展示真实内置控件，并标注“界面预览 · 无相机”；相机保持暂停。`--preview-landscape` 和 `--preview-torch-on` 仅切换这个模拟预览的方向及手电外观，不会产生扫描结果。
+
 `NSCameraUsageDescription` 已在 Xcode 工程中设置。接入自己的项目时同样需要设置；扫描结果返回后由宿主关闭页面，嵌入模式移除时调用 `close()`。
