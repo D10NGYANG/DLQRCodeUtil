@@ -1,6 +1,6 @@
 # 从 0.1.2 迁移到 1.0.0
 
-1.0.0 是破坏性升级，旧的全局扫描管理器不再提供兼容入口。本文对应开发中的 1.0.0；发布与最终验收状态以仓库发布记录为准。
+1.0.0 是破坏性升级，旧的全局扫描管理器不再提供兼容入口。本文对应 2026-11-30 发布的 1.0.0；实际验收范围见平台说明。
 
 ## 依赖与构建
 
@@ -12,7 +12,7 @@
 - iOS 为新增能力，最低 iOS 15.4，支持 arm64 设备和 arm64 模拟器。Swift 使用静态 XCFramework；KMP 使用根坐标。
 - 移除 README 旧示例中的 `-keep class com.d10ng.qrcode.** { *; }` 和 `-dontwarn com.d10ng.qrcode.**`。正常引用无须保留整个包；应以宿主 release/R8 构建结果验证。
 
-依赖来源、构建命令与权限声明见 [README](../README.md)。1.0.0 的本地 Maven 产物可用于先验证消费者，不必等待远端发布。
+依赖来源、构建命令与权限声明见 [README](../README.md)。1.0.0 已提供公共 Maven 产物，也可从源码生成本地 Maven 产物验证消费者。
 
 普通 Android 工程如果没有 KMP / Compose 插件帮助对齐 Kotlin，在根 `build.gradle.kts` 的 `plugins` 块前增加以下 [官方支持的版本选择](https://developer.android.com/build/migrate-to-built-in-kotlin)：
 

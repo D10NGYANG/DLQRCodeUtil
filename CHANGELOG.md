@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0 — 待发布
+## 1.0.0 — 2026-11-30
 
-这是从 0.1.2 升级的破坏性版本。远端发布、设备验收和完整审查结果待最终确认。
+这是从 0.1.2 升级的破坏性版本。公共 Maven 与 Nexus 制品已发布并逐文件校验；完整测试、审查与未验证边界见平台说明。
 
 - 改为 Kotlin Multiplatform 库，共享码型、配置与结果，提供 Android 与 iOS 原生相机入口。
 - Android 提供 Activity Result 扫描页、可嵌入 `BarcodeScannerView` 和可复用灰度解码器；iOS 提供 `IosBarcodeScanner` 与可展示或嵌入的原生控制器。

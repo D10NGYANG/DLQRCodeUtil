@@ -2,7 +2,7 @@
 
 离线二维码与条形码扫描库，支持 **Android 8.0 / API 26+** 和 **iOS 15.4+**。Kotlin Multiplatform 共享配置、码型与结果；Android 使用 CameraX + ZXing Java，iOS 使用系统 AVFoundation。库本身不依赖 Compose、SwiftUI、Google Play services 或在线模型。
 
-**1.0.0 是破坏性升级。当前文档对应开发中的 1.0.0，远端发布及最终验收状态待确认。** 从 0.1.2 升级请先读[迁移说明](docs/migration-1.0.0.md)。
+**1.0.0 是破坏性升级，已于 2026-11-30 发布到公共 Maven 与 Nexus。** 从 0.1.2 升级请先读[迁移说明](docs/migration-1.0.0.md)。
 
 ## 能力与范围
 
@@ -16,7 +16,7 @@
 
 ## 添加依赖
 
-发布坐标为 `com.github.D10NGYANG:DLQRCodeUtil:1.0.0`。远端仓库上线前可从本工程生成本地 Maven 产物：
+发布坐标为 `com.github.D10NGYANG:DLQRCodeUtil:1.0.0`。也可从源码生成本地 Maven 产物：
 
 ```shell
 ./gradlew :library:publishAllPublicationsToBuildRepository
