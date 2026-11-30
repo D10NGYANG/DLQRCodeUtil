@@ -1,0 +1,209 @@
+{
+  "date": "2026-11-30",
+  "tool": "open-code-review 1.14.4 delegate (no external LLM)",
+  "base": "e1756d59ba56c216f20e757a90e76ffa8e838541",
+  "scope": "1.0.0 source changes including final working-tree fixes",
+  "total_files": 32,
+  "reviewed_files": 32,
+  "skipped_files": 0,
+  "coverage_rate": 1.0,
+  "checklist": [
+    {
+      "path": ".gitignore",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "app/build.gradle.kts",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "app/src/androidTest/java/com/d10ng/qrcode/demo/ScanFlowTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "app/src/androidTest/java/com/d10ng/qrcode/demo/SyntheticCameraFrameTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "app/src/main/java/com/d10ng/qrcode/demo/MainActivity.kt",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "build.gradle.kts",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "gradle.properties",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "gradle/libs.versions.toml",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "gradlew",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "iosDemo/DLQRCodeDemoApp.swift",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "jitpack.yml",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/build.gradle.kts",
+      "status": "modified",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidDeviceTest/kotlin/com/d10ng/qrcode/BarcodeAnalyzerDeviceTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidHostTest/kotlin/com/d10ng/qrcode/BarcodeDecoderTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/AndroidManifest.xml",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/kotlin/com/d10ng/qrcode/BarcodeAnalyzer.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/kotlin/com/d10ng/qrcode/BarcodeDecoder.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/kotlin/com/d10ng/qrcode/BarcodeScanActivity.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/kotlin/com/d10ng/qrcode/BarcodeScannerView.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/kotlin/com/d10ng/qrcode/ScanContract.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/res/values-zh/strings.xml",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/res/values/strings.xml",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/androidMain/res/values/styles.xml",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/commonMain/kotlin/com/d10ng/qrcode/ScanModels.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/commonTest/kotlin/com/d10ng/qrcode/ScanModelsTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/iosMain/kotlin/com/d10ng/qrcode/IosBarcodeFormats.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/iosMain/kotlin/com/d10ng/qrcode/IosBarcodeScanner.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/iosMain/kotlin/com/d10ng/qrcode/IosBarcodeScannerViewController.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/iosTest/kotlin/com/d10ng/qrcode/IosBarcodeFormatsTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "library/src/iosTest/kotlin/com/d10ng/qrcode/IosBarcodeScannerTest.kt",
+      "status": "added",
+      "review": "reviewed"
+    },
+    {
+      "path": "settings.gradle.kts",
+      "status": "modified",
+      "review": "reviewed"
+    }
+  ],
+  "findings": [
+    {
+      "path": "library/src/androidMain/kotlin/com/d10ng/qrcode/BarcodeScanActivity.kt",
+      "content": "Completed permission requests retained the in-flight flag; permission withdrawal followed by recreation could wait forever. Clear the flag in the callback and granted branch.",
+      "category": "bug",
+      "severity": "medium",
+      "status": "resolved"
+    },
+    {
+      "path": "library/src/iosMain/kotlin/com/d10ng/qrcode/IosBarcodeScannerViewController.kt",
+      "content": "An interactive navigation pop must not finish a scanner when the transition is cancelled. Defer completion until disappearance and clear pending dismissal on reappearance. Verified in a real UIKit host.",
+      "category": "bug",
+      "severity": "medium",
+      "status": "resolved"
+    },
+    {
+      "path": "library/src/iosMain/kotlin/com/d10ng/qrcode/IosBarcodeScannerViewController.kt",
+      "content": "Stopping capture could leave stale torch UI, and zero scan interval skipped continuous autofocus setup. Explicitly turn off the torch and reset controls on stop; configure autofocus independently of throttling.",
+      "category": "bug",
+      "severity": "medium",
+      "status": "resolved"
+    }
+  ],
+  "remaining_findings": [],
+  "additional_checks": [
+    "Deleted legacy APIs checked against migration documentation and callers.",
+    "Markdown examples reviewed; four Swift documentation snippets typechecked against exported XCFramework.",
+    "Xcode project and scheme reviewed and built with Swift 6.",
+    "Official Gradle 9.9.3 wrapper JAR SHA-256 verified.",
+    "Synthetic luminance fixture provenance and decoder regression verified.",
+    "Final one-dimensional fallback and its bounded diagnostic inspected after integration tests."
+  ],
+  "limits": [
+    "No iPhone camera hardware available.",
+    "Synthetic barcode and imagefile camera tests do not establish real-label recognition rates.",
+    "No sustained energy, CPU, or PSS benchmark."
+  ]
+}

@@ -274,7 +274,7 @@ final class EmbeddedScannerHost: UIViewController {
 
 Android 分析目标是 1280×720，优先选择最接近且较低的可用尺寸，再向更高尺寸回退；设备选择结果不保证正好 720p。iOS 仅在硬件支持时采用 1280×720 preset。小而密集的码需要足够像素，默认设置不保证能识别远处的所有标签；先靠近或缩放，再按实际数据决定是否自管相机分辨率。
 
-Android 直接读取亮度 Y 平面、处理真实 stride/crop/旋转并复用缓存，不逐帧转 Bitmap/RGB，不在普通“没找到码”路径打印异常。竖向一维码会增加一次 90 度尝试；旋转、反色和 tryHarder 都可能增加 CPU 成本。单个 720p 灰度数组约 0.88 MiB，但这不是进程总内存，也不包含 CameraX、ZXing 中间对象、GPU 预览或系统相机缓存。
+Android 直接读取亮度 Y 平面、处理真实 stride/crop/旋转并复用缓存，不逐帧转 Bitmap/RGB，不在普通“没找到码”路径打印异常。竖向一维码会增加一次 90 度尝试；快速行解码失败后，仅对一维码执行局部阈值回退，以恢复相机重采样灰边。QR-only 不走该回退；旋转、反色和 tryHarder 都可能增加 CPU 成本。单个 720p 灰度数组约 0.88 MiB，但这不是进程总内存，也不包含 CameraX、ZXing 中间对象、GPU 预览或系统相机缓存。
 
 包体应比较**同一宿主、同一 ABI、同一 minify/资源压缩配置**的 release APK/AAB；不能拿 ZXing JAR、AAR 或 XCFramework 文件大小直接当作最终安装包增量。iOS 系统 AVFoundation 不随应用重复打包，Kotlin/Native 运行时与桥接仍有成本。需要为同一手机、同一标签组记录成功率、首次识别耗时 p50/p95、稳定运行 CPU/PSS 与重复打开后资源回收情况。
 
@@ -294,20 +294,35 @@ Android 直接读取亮度 Y 平面、处理真实 stride/crop/旋转并复用�
 
 Kotlin 官方 KMP 表格对 2.4.21 明示的组合是 Gradle 7.6.3–9.7.0、AGP 8.5.2–9.3.1、Xcode 26.4；本版选择较新的稳定补丁组合，**超出该表格的明示验证范围**。本工程的实际编译、测试和链接记录只能证明测过的目标，不能改写为官方已保证支持整个新组合。没有通过关闭兼容性检查来替代实际构建。
 
-以下结果由最终集成验收填写；空缺表示尚未形成结论，不表示失败或通过：
+2026-11-30 最终集成结果（发布状态在远端核验后补录）：
 
 | 验证项 | 状态 / 数据 |
 | --- | --- |
-| Android host tests / 格式、方向、stride、结果协议 | 待填写最终命令与结果 |
-| Android debug / release R8 / lint | 待填写最终命令与结果 |
-| 华为真机 / Android 模拟器 | 待填写设备、系统与已验证行为 |
-| 首装离线、实物标签、旋转、权限、前后台 | 待填写实际覆盖；未测项目明确标注 |
-| iOS arm64 / arm64 Simulator 编译链接、格式测试 | 待填写最终命令与结果 |
-| Swift UIKit/SwiftUI 文档示例 | 本文 4 段 Swift 代码合并后，使用导出 XCFramework 对 `arm64-apple-ios15.4-simulator` 执行 `swiftc -typecheck` 通过；demo 构建与运行结果另行填写 |
-| iPhone 真机相机扫描 | 待填写；无实机不能声称通过 |
-| APK/AAR/XCFramework 大小、CPU/PSS、识别延迟 | 待测；不得用依赖下载大小代替增量与性能 |
-| OCR delegate 检查与修复 | 待填写覆盖率及剩余问题 |
+| Android host tests / 格式、方向、stride、结果协议 | `:library:testAndroidHostTest` 12 项通过，覆盖 13 码型、4 方向、格式限制、步长和重采样灰边回归 |
+| Android debug / release R8 / lint | AGP 9.5.3 下 `:app:assembleDebug :app:assembleRelease :app:lintDebug :library:lint` 通过；示例保留非阻断的旧 launcher 资源提示 |
+| 华为真机 / Android 模拟器 | 华为 GOA-AL80U，Android 12 / API 31：库仪器测试 13 项、界面测试 3 项通过；API 36 arm64 独立模拟器：QR、Code 128 相机到 Activity Result 全链路通过 |
+| 首装离线、实物标签、旋转、权限、前后台 | 模拟器首次安装前关闭 Wi-Fi/数据，QR 和 Code128 返回 `00123456`；码型拒绝、取消保留输入、横竖屏通过。华为实测相机预览、拒权、关闭、系统返回、连续三次打开、Activity 重建。未做实物标签/弱光/反光/运动识别率或长时间前后台压力测试 |
+| iOS arm64 / arm64 Simulator 编译链接、格式测试 | `:library:assembleDLQRCodeUtilReleaseXCFramework :library:iosSimulatorArm64Test` 通过，7 项测试；Swift 6 demo 编译运行通过，iOS 27 模拟器验证拒权、无相机，以及真实 UIKit 取消/完成交互式返回 |
+| Swift UIKit/SwiftUI 文档示例 | 本文 4 段 Swift 代码合并后，使用导出 XCFramework 对 `arm64-apple-ios15.4-simulator` 执行 `swiftc -typecheck` 通过；demo 构建与运行通过 |
+| iPhone 真机相机扫描 | 未验证；本机无连接 iPhone，模拟器不能证明实物识别率 |
+| APK/AAR/XCFramework 大小、CPU/PSS、识别延迟 | 独立同配置宿主：83,625 → 1,203,094 bytes，增加 1,119,469 bytes（1.0676 MiB）；AAR 52,516 bytes。解码耗时见下表；未做持续 CPU/PSS/耗电测量 |
+| OCR delegate 检查与修复 | 32/32 个可审查文件完成，跳过 0；修复权限恢复、交互式返回与手电状态，详见 `review-1.0.0.json`。Markdown、Xcode 工程与生成 Wrapper 另行人工核对 |
 | Maven / GitHub 1.0.0 发布 | 待验证 |
+
+### 本次可复测的测量口径
+
+独立消费者使用相同 applicationId、原生 ComponentActivity / Button（无 Compose）、AGP 9.5.3、KGP 2.4.21、SDK 37、minSdk 26、Java 17、四 ABI、R8 和资源压缩；差别为真实扫描入口及库依赖。根坐标正确选择 Android 变体，release 构建通过。此增量不保证适用于所有宿主。CameraX 仍带少量辅助 JNI：四 ABI 共 8 文件、168,364 bytes，不能把 ZXing 无 JNI 说成整个扫码方案没有原生库。
+
+华为 GOA-AL80U 仪器测试，预热 10 次、采样 60 次，单实例灰度解码，结果单位 ms：
+
+| 输入 / 格式配置 | p50 | p95 |
+| --- | ---: | ---: |
+| 640×340 合成 QR / QR-only | 1.364 | 1.525 |
+| 640×340 合成 Code128 / Code128-only | 0.120 | 0.204 |
+| 720×160 相机重采样 Code128 / 默认全码型 | 4.732 | 5.333 |
+| 1280×720 空白帧 / 默认全码型 | 23.606 | 25.204 |
+
+这些数值不包含相机启动、自动对焦、UI 或传输时间；不代表真实标签成功率或总识别延迟。空白帧也有成本，因此业务已知码制时应收窄 formats，保留默认节流。原始回归样本是模拟器图片相机生成的 `00123456` 条码亮度单行（720 bytes），复制为多行后覆盖快速行阈值失败与局部阈值成功，不包含用户相机照片。
 
 ## 官方来源
 

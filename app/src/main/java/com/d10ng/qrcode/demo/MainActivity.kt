@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,7 +52,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold { padding ->
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                        modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         Text("DLQRCodeUtil", style = MaterialTheme.typography.headlineMedium)
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
                             value = input,
                             onValueChange = { input = it },
                             label = { Text("SN / 扫描内容") },
+                            maxLines = 4,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Button(

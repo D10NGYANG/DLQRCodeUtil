@@ -22,7 +22,7 @@
 ./gradlew :library:publishAllPublicationsToBuildRepository
 ```
 
-产物位于 `build/maven/`。在消费者的 `settings.gradle.kts` 中添加对应仓库；确认远端版本发布后可使用现有 Nexus 地址：
+产物位于 `build/maven/`。发布后的公共 Maven 地址沿用原项目仓库，在消费者的 `settings.gradle.kts` 中添加：
 
 ```kotlin
 dependencyResolutionManagement {
@@ -30,7 +30,7 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         // 本地验证：maven { url = uri("/absolute/path/to/DLQRCodeUtil/build/maven") }
-        maven { url = uri("https://nexus.bds100.com/repository/maven-releases/") }
+        maven { url = uri("https://raw.githubusercontent.com/D10NGYANG/maven-repo/main/repository") }
     }
 }
 ```
