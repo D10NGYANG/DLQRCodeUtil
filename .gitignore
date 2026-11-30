@@ -1,4 +1,5 @@
 *.iml
+.codegraph/
 /.gradle
 /.kotlin
 /local.properties
