@@ -307,7 +307,7 @@ Kotlin 官方 KMP 表格对 2.4.21 明示的组合是 Gradle 7.6.3–9.7.0、AGP
 | iPhone 真机相机扫描 | 未验证；本机无连接 iPhone，模拟器不能证明实物识别率 |
 | APK/AAR/XCFramework 大小、CPU/PSS、识别延迟 | 独立同配置宿主：83,625 → 1,203,094 bytes，增加 1,119,469 bytes（1.0676 MiB）；AAR 52,516 bytes。解码耗时见下表；未做持续 CPU/PSS/耗电测量 |
 | OCR delegate 检查与修复 | 32/32 个可审查文件完成，跳过 0；修复权限恢复、交互式返回与手电状态，详见 `review-1.0.0.json`。Markdown、Xcode 工程与生成 Wrapper 另行人工核对 |
-| Maven / GitHub 1.0.0 发布 | 公共 Maven 与 Nexus 的 18 个 POM/module/AAR/KLIB/JAR 文件已回读并逐个核对 SHA-256；公共制品提交 `512276f0`。iOS XCFramework 归档随 GitHub `1.0.0` Release 提供 |
+| Maven / GitHub 1.0.0 发布 | 公共 Maven 的 18 个 POM/module/AAR/KLIB/JAR 文件已回读并逐个核对 SHA-256；公共制品提交 `512276f0`。iOS XCFramework 归档随 GitHub `1.0.0` Release 提供 |
 
 ### 本次可复测的测量口径
 

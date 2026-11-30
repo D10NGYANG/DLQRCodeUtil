@@ -1,43 +1,89 @@
-# DLQRCodeUtil 1.0.1
+<h1 align="center">DLQRCodeUtil</h1>
 
-离线二维码与条形码扫描库，支持 **Android 8.0 / API 26+** 和 **iOS 15.4+**。Kotlin Multiplatform 共享配置、码型与结果；Android 使用 CameraX + ZXing Java，iOS 使用系统 AVFoundation。库本身不依赖 Compose、SwiftUI、Google Play services 或在线模型。
+<p align="center">
+  <strong>Android · iOS 离线二维码与条形码扫描</strong><br>
+  Kotlin Multiplatform 共享配置与结果，原生相机与可定制界面。
+</p>
 
-**1.0.0 是破坏性升级，已于 2026-11-30 发布到公共 Maven 与 Nexus。** 从 0.1.2 升级请先读[迁移说明](docs/migration-1.0.0.md)。
+<p align="center">
+  <a href="https://github.com/D10NGYANG/DLQRCodeUtil/releases/latest"><img src="https://img.shields.io/github/v/release/D10NGYANG/DLQRCodeUtil?label=release&amp;color=2563eb" alt="最新发布版本"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/D10NGYANG/DLQRCodeUtil?color=16a34a" alt="MIT License"></a>
+  <a href="docs/platforms-and-performance.md#平台选择"><img src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android API 26+"></a>
+  <a href="docs/platforms-and-performance.md#平台选择"><img src="https://img.shields.io/badge/iOS-15.4%2B-111827?logo=apple&amp;logoColor=white" alt="iOS 15.4+"></a>
+</p>
 
-当前 `1.0.1` 恢复了原版沉浸式扫码界面、圆形控件和绿色扫线动画，接口兼容 `1.0.0`。内置扫码页的视觉约定与验证范围见[扫码界面说明](docs/scanner-ui.md)。
+<p align="center">
+  <a href="gradle/libs.versions.toml"><img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.21"></a>
+  <a href="gradle/libs.versions.toml"><img src="https://img.shields.io/badge/CameraX-1.7.0-176B42" alt="CameraX 1.7.0"></a>
+  <a href="gradle/libs.versions.toml"><img src="https://img.shields.io/badge/ZXing-3.5.4-2563eb" alt="ZXing 3.5.4"></a>
+</p>
 
-## 能力与范围
+<p align="center">
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#快速接入">快速接入</a> ·
+  <a href="#android-使用">Android</a> ·
+  <a href="#ios-使用">iOS</a> ·
+  <a href="docs/platforms-and-performance.md">高级定制</a> ·
+  <a href="docs/migration-1.0.0.md">迁移指南</a>
+</p>
 
-- 单次扫描：成功、取消、权限拒绝和相机错误有明确结果；成功后停止本次会话。
-- 13 种码型：QR_CODE、CODE_128、CODE_39、CODE_93、EAN_13、EAN_8、UPC_A、UPC_E、ITF、CODABAR、DATA_MATRIX、PDF_417、AZTEC。
-- 开箱即用的扫描页，也可嵌入原生预览，自定义按钮、提示、手电筒、缩放和对焦。
-- 识别保留文本及有效前导零，不解析 SN、URL 或其他业务字段；UPC-A 统一返回标准 12 位。
-- 首次安装即可离线识别；不下载模型。当前不提供相册入口、多码批量结果、Web 或桌面端实现。
+---
 
-两端使用不同引擎，不保证对模糊、反光、破损标签有相同识别率。性能策略、平台差异、深入定制与验证边界见[平台和性能说明](docs/platforms-and-performance.md)。
+- **开箱即用**：直接打开内置扫描页，也可嵌入原生预览，自定义控件、手电筒、缩放与对焦。
+- **首次安装即可离线扫描**：无需下载模型，不依赖 Google Play services。
+- **13 种常见码型**：支持一维码与二维码，保留文本及有效前导零，适合设备 SN 输入。
+- **明确的结果与生命周期**：区分成功、取消、权限拒绝和相机异常，结束后释放本次会话。
+- **轻量接入**：库不强制引入 Compose 或 SwiftUI，Android 使用 CameraX + ZXing，iOS 使用系统 AVFoundation。
 
-## 添加依赖
+> **版本说明**：当前版本为 `1.0.1`。从 `0.1.2` 升级存在破坏性接口变化，请先阅读[迁移指南](docs/migration-1.0.0.md)。
 
-发布坐标为 `com.github.D10NGYANG:DLQRCodeUtil:1.0.1`。也可从源码生成本地 Maven 产物：
+## 界面预览
 
-```shell
-./gradlew :library:publishAllPublicationsToBuildRepository
-```
+全屏相机、透明系统栏、绿色扫描线和圆形控件。以下图片由 **iOS 模拟器渲染真实内置 UI**，使用灰色模拟背景，**不调用相机、不包含实拍内容**；Android 内置页采用相同视觉风格。
 
-产物位于 `build/maven/`。发布后的公共 Maven 地址沿用原项目仓库，在消费者的 `settings.gradle.kts` 中添加：
+<table align="center">
+  <tr>
+    <th align="center">默认扫码页</th>
+    <th align="center">手电筒开启</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/scanner-default.webp" width="260" alt="无相机模拟预览：白色关闭按钮、绿色扫描线和关闭状态的手电筒"></td>
+    <td align="center"><img src="docs/assets/screenshots/scanner-torch.webp" width="260" alt="无相机模拟预览：手电筒开启时显示白色圆形按钮"></td>
+  </tr>
+</table>
+
+<details>
+<summary>查看横屏布局</summary>
+
+<p align="center">
+  <img src="docs/assets/screenshots/scanner-landscape.webp" width="720" alt="无相机模拟预览：横屏布局和手电筒开启状态">
+</p>
+
+</details>
+
+[截图来源与隐私说明](docs/assets/screenshots/README.md) · [扫码页视觉约定](docs/scanner-ui.md)
+
+## 快速接入
+
+### 1. 添加公共 Maven 仓库
+
+在消费者的 `settings.gradle.kts` 中添加：
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // 本地验证：maven { url = uri("/absolute/path/to/DLQRCodeUtil/build/maven") }
-        maven { url = uri("https://raw.githubusercontent.com/D10NGYANG/maven-repo/main/repository") }
+        maven {
+            url = uri("https://raw.githubusercontent.com/D10NGYANG/maven-repo/main/repository")
+        }
     }
 }
 ```
 
-Android 工程通过 Gradle metadata 自动选择 Android 变体：
+### 2. 添加依赖
+
+Android 项目：
 
 ```kotlin
 dependencies {
@@ -45,7 +91,7 @@ dependencies {
 }
 ```
 
-KMP 工程放在公共依赖中：
+Kotlin Multiplatform 项目：
 
 ```kotlin
 kotlin {
@@ -55,13 +101,24 @@ kotlin {
 }
 ```
 
-公共代码只能使用 `BarcodeFormat`、`CameraFacing`、`ScanOptions`、`Barcode`、`ScanResult` 和 `ScanError`；相机入口分别位于 `androidMain` / `iosMain`。不支持 Gradle metadata 的 Android 消费方式可显式选择 `DLQRCodeUtil-android:1.0.1`。不再需要 DLAppUtil、DLJetpackComposeUtil 或旧版全包 `-keep` / `-dontwarn` 规则。
+Gradle metadata 会选择对应平台变体。公共代码使用配置和结果模型，相机入口分别位于 `androidMain` / `iosMain`。只支持 Android AAR 的消费方式可显式选择 `DLQRCodeUtil-android:1.0.1`。
 
-### Android 消费者的 Kotlin 版本
+### 3. 对齐构建环境
 
-本版使用 Kotlin 2.4.21 发布，消费者也按 **Kotlin Gradle plugin 2.4.21** 对齐。AGP 9.5 系列的内置 Kotlin 默认仍为 KGP 2.2.10；只升级到本版使用的 AGP 9.5.3 不足以读取本库的 Kotlin 2.4 metadata。已在独立 Android 消费工程复现默认版本的编译错误，显式对齐后通过 release/R8。
+| 项目 | 要求 / 已验证组合 |
+| --- | --- |
+| Android 运行环境 | Android 8.0 / API 26+ |
+| iOS 运行环境 | iOS 15.4+；arm64 设备与 Apple Silicon 模拟器 |
+| Kotlin 编译器 | **Kotlin Gradle plugin 2.4.21** |
+| Android 消费者 | Java 17、compileSdk 37；已验证 AGP 9.5.3 + Gradle 9.9.3 |
+| Android 示例 | 使用 Compose，compileSdk 37.1 |
 
-如果宿主尚未通过 KMP / Compose 等插件选定 KGP 2.4.21，可按 [Android 官方方式](https://developer.android.com/build/migrate-to-built-in-kotlin)在根 `build.gradle.kts` 的 `plugins` 块之前添加：
+**仅升级 AGP 不会自动对齐 Kotlin。** AGP 9.5 的内置 Kotlin 默认版本无法读取本库 Kotlin 2.4 metadata。已有 KMP / Compose 工程请统一 Kotlin 插件版本；普通 Android 工程按下面的官方方式配置。
+
+<details>
+<summary>普通 Android 工程如何选择 Kotlin 2.4.21</summary>
+
+在根 `build.gradle.kts` 的 `plugins` 块之前添加：
 
 ```kotlin
 buildscript {
@@ -75,90 +132,63 @@ buildscript {
 }
 ```
 
-Android 模块继续只应用 `com.android.application`，使用 AGP 内置 Kotlin；不额外应用 `org.jetbrains.kotlin.android`，也不关闭 metadata 版本校验。已有 KMP / Compose 工程统一其 Kotlin 相关插件版本即可，避免同一构建混用多个 KGP 版本。
+Android 模块继续使用 AGP 内置 Kotlin，不额外应用 `org.jetbrains.kotlin.android`，也不关闭 metadata 版本校验。参考 [Android 官方说明](https://developer.android.com/build/migrate-to-built-in-kotlin)。
 
-## Android：最简扫描页
+</details>
 
-库 Manifest 已声明相机权限和可选相机硬件，内置页面处理运行时权限。宿主无需先申请权限，也不要直接启动内部 Activity。
+不再需要 `DLAppUtil`、`DLJetpackComposeUtil`，也不需要旧版的全包 `-keep` / `-dontwarn` 规则。
 
-```kotlin
-import androidx.activity.ComponentActivity
-import com.d10ng.qrcode.ScanContract
-import com.d10ng.qrcode.ScanOptions
-import com.d10ng.qrcode.ScanResult
+## Android 使用
 
-class MainActivity : ComponentActivity() {
-    private val scan = registerForActivityResult(ScanContract()) { result ->
-        when (result) {
-            is ScanResult.Success -> showSn(result.barcode.rawText)
-            ScanResult.Cancelled -> Unit // 保留原输入
-            is ScanResult.Failure -> showError(result.error.name)
-        }
-    }
-
-    fun onScanClicked() = scan.launch(ScanOptions())
-
-    private fun showSn(text: String) { /* 回填宿主输入框 */ }
-    private fun showError(message: String) { /* 宿主错误提示 */ }
-}
-```
-
-像其他 Activity Result Contract 一样，在每次 Activity 创建时无条件注册，并保持注册顺序；不要在按钮回调里临时注册。宿主按钮应阻止重复启动。
-
-Compose 可直接包装这个 Contract。下例只扫描已知的 Code 128 标签，保留取消前的输入：
+在 `ComponentActivity` 中注册 Activity Result，按钮点击时启动：
 
 ```kotlin
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.d10ng.qrcode.*
-
-@Composable
-fun ScanSnButton(onSn: (String) -> Unit) {
-    var scanning by rememberSaveable { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-    val scan = rememberLauncherForActivityResult(ScanContract()) { result ->
-        scanning = false
-        when (result) {
-            is ScanResult.Success -> onSn(result.barcode.rawText)
-            ScanResult.Cancelled -> Unit
-            is ScanResult.Failure -> error = "扫描失败：${result.error}"
-        }
-    }
-    Column {
-        Button(enabled = !scanning, onClick = {
-            scanning = true
-            error = null
-            scan.launch(ScanOptions(formats = setOf(BarcodeFormat.CODE_128)))
-        }) { Text("扫描 SN") }
-        error?.let { Text(it) }
+private val scan = registerForActivityResult(ScanContract()) { result ->
+    when (result) {
+        is ScanResult.Success -> updateInput(result.barcode.rawText)
+        ScanResult.Cancelled -> Unit // 保留原输入
+        is ScanResult.Failure -> showError(result.error)
     }
 }
+
+// 按钮点击时调用；已知设备使用 Code 128，就只识别该码型。
+scan.launch(ScanOptions(formats = setOf(BarcodeFormat.CODE_128)))
 ```
 
-不能根据 `00123456` 这样的文本推断码制。请用实际标签确认格式；未知码制可用默认的 13 种集合。Compose 依赖由宿主自行选择，库不会强制引入。
+相关类型位于 `com.d10ng.qrcode`；`updateInput` / `showError` 是宿主业务回调。每次 Activity 创建时都应注册，并阻止按钮重复启动。内置页面负责相机权限，宿主不必提前申请。
 
-## iOS：UIKit / SwiftUI
+Compose 使用 `rememberLauncherForActivityResult(ScanContract())`。可运行示例见 [Android demo](app/src/main/java/com/d10ng/qrcode/demo/MainActivity.kt)；嵌入扫描与低层解码见[高级定制](docs/platforms-and-performance.md#android-嵌入与定制)。
 
-构建供 Swift 使用的静态 XCFramework：
+## iOS 使用
 
-```shell
-./gradlew :library:assembleDLQRCodeUtilReleaseXCFramework
-```
-
-将 `library/build/XCFrameworks/release/DLQRCodeUtil.xcframework` 加入 Xcode target，静态框架选择 **Do Not Embed**；支持 iPhone arm64 和 Apple Silicon 模拟器 arm64。在宿主 `Info.plist` 中声明：
+从 [Releases](https://github.com/D10NGYANG/DLQRCodeUtil/releases/latest) 下载静态 XCFramework，加入 Xcode target 并选择 **Do Not Embed**。宿主 `Info.plist` 需要声明：
 
 ```xml
 <key>NSCameraUsageDescription</key>
 <string>用于扫描设备条形码和二维码</string>
 ```
 
-`IosBarcodeScanner` 提供可直接展示或嵌入的 `viewController`。UIKit 的最简入口与 SwiftUI 包装示例见[平台和性能说明中的 iOS 集成](docs/platforms-and-performance.md#ios-集成)。扫描器自己申请相机权限并返回结果，**宿主负责 dismiss 或移除控制器**。每个扫描器只完成一次扫描，再扫需新建实例。
+在宿主 `UIViewController` 中打开内置扫描页：
 
-## 配置与结果
+```swift
+let scanner = IosBarcodeScanner { [weak self] result in
+    self?.dismiss(animated: true)
+    if let success = result as? ScanResult.Success {
+        self?.updateInput(success.barcode.rawText)
+    } else if let failure = result as? ScanResult.Failure {
+        self?.showError(failure.error)
+    }
+}
+present(scanner.viewController, animated: true)
+```
+
+先 `import DLQRCodeUtil`；`updateInput` / `showError` 由宿主实现。宿主负责关闭页面，每次扫描创建新实例。SwiftUI 包装、指定码型与子控制器嵌入的完整示例见 [iOS 集成](docs/platforms-and-performance.md#ios-集成)，也可直接运行 [iOS demo](iosDemo)。
+
+## 码型与结果
+
+| 二维码 | 一维码 |
+| --- | --- |
+| QR Code、Data Matrix、PDF417、Aztec | Code 128、Code 39、Code 93、EAN-13、EAN-8、UPC-A、UPC-E、ITF、Codabar |
 
 ```kotlin
 val options = ScanOptions(
@@ -168,33 +198,44 @@ val options = ScanOptions(
 )
 ```
 
-`formats` 不允许为空；`scanIntervalMillis` 范围是 `0..10000`，默认 100 ms，0 关闭应用层节流。Android 最多每 100 ms 开始一次分析，不承诺固定 10 FPS；iOS 限制结果处理频率，并在硬件允许时调整采集帧率。不要将文本转换为数字后再回填 SN。
+- 默认识别全部 13 种码型。已知码制时收窄 `formats`，减少解码工作。
+- `rawText` 不做 trim、数字化或业务解析；`00123456` 仍保留前导零。UPC-A 统一返回标准 12 位。
+- 默认扫描间隔为 100 ms，允许 `0..10000`；0 关闭应用层节流。
+- 普通画面没有识别到码会继续扫描；空文本不等于取消。
 
-| 结果 | 含义 |
+| 结果 | 处理方式 |
 | --- | --- |
-| `ScanResult.Success` | `barcode.rawText` 与 `barcode.format`；正常的空文本不等于取消 |
-| `ScanResult.Cancelled` | 用户关闭或返回 |
-| `Failure(PERMISSION_DENIED)` | 相机权限被拒绝；宿主提供说明或设置入口 |
-| `Failure(CAMERA_UNAVAILABLE)` | 选择的相机不存在或不可用 |
-| `Failure(CAMERA_ERROR)` | 相机/帧处理异常；可显示提示后重新开始新会话 |
-| `Failure(INVALID_OPTIONS)` | 配置错误；iOS 也用于缺少相机用途声明 |
-| `Failure(UNSUPPORTED_FORMAT)` | 当前相机无法提供请求的完整码型集合 |
+| `Success` | 读取 `barcode.rawText` 和 `barcode.format` |
+| `Cancelled` | 用户关闭或返回，保留宿主原输入 |
+| `Failure` | 按 `error` 区分权限、相机、配置或码型问题 |
 
-`Failure.message` 是可空诊断信息，不应作为业务判断条件；按 `error` 判断。普通画面里没有识别到码不是失败结果，会继续扫描。详细的嵌入视图、低层解码器和资源释放约定见[定制说明](docs/platforms-and-performance.md#android-嵌入与定制)。
+完整错误类型、各平台差异和资源释放约定见[平台说明](docs/platforms-and-performance.md)。当前聚焦单次相机扫码，不提供相册入口、多码批量结果、Web 或桌面端实现。
 
-## 开发与验证
+## 文档导航
 
-当前工具链版本统一在 `gradle/libs.versions.toml` 与 Gradle Wrapper 中维护。构建需要 JDK 17+；本次开发使用 JDK 21、Android SDK 37 / 37.1、Xcode 27.2。库 Android 字节码目标为 Java 17；demo 使用 Compose，要求 SDK 37.1。工具链矩阵与测试结果见[平台和性能说明](docs/platforms-and-performance.md#工具链与验证记录)。
+| 内容 | 入口 |
+| --- | --- |
+| 从旧版迁移 | [0.1.2 → 1.x 迁移指南](docs/migration-1.0.0.md) |
+| 自定义界面、相机控制、灰度解码 | [平台与高级定制](docs/platforms-and-performance.md) |
+| 包体、解码耗时、兼容矩阵和验收边界 | [性能与验证记录](docs/platforms-and-performance.md#工具链与验证记录) |
+| 内置扫码页与无相机截图 | [界面说明](docs/scanner-ui.md) |
+| 发布变化 | [Changelog](CHANGELOG.md) |
+
+## 从源码构建
 
 ```shell
+# Android 示例、正式构建与宿主测试
 ./gradlew :library:testAndroidHostTest :app:assembleDebug :app:assembleRelease
-./gradlew :library:compileKotlinIosArm64 :library:compileKotlinIosSimulatorArm64
-./gradlew :library:iosSimulatorArm64Test
-./gradlew :library:assembleDLQRCodeUtilReleaseXCFramework
+
+# iOS 模拟器测试与设备/模拟器 XCFramework（需 macOS + Xcode）
+./gradlew :library:iosSimulatorArm64Test :library:assembleDLQRCodeUtilReleaseXCFramework
+
+# 生成本地 Maven 仓库，产物位于 build/maven/
+./gradlew :library:publishAllPublicationsToBuildRepository
 ```
 
-真实相机识别率、低光和反光、冷启动离线、权限拒绝、旋转、前后台与重复打开需要设备验收；编译成功或合成条码单测不能代替这些结果。
+工具链统一维护在 [版本目录](gradle/libs.versions.toml)与 [Gradle Wrapper](gradle/wrapper/gradle-wrapper.properties)。两端使用不同识别引擎，实物标签、弱光、反光及运动场景需在目标设备验收；截图与合成码测试不代表实物识别率。
 
 ## License
 
-[MIT](LICENSE)。Android 解码使用 [ZXing](https://github.com/zxing/zxing)（Apache-2.0）；其他组件保留各自许可证。
+[MIT](LICENSE)。Android 识别核心 [ZXing](https://github.com/zxing/zxing) 使用 Apache-2.0；其他组件保留各自许可证。

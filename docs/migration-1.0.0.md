@@ -66,7 +66,7 @@ private val scan = registerForActivityResult(ScanContract()) { result ->
 scan.launch(ScanOptions(formats = setOf(BarcodeFormat.QR_CODE)))
 ```
 
-上述代码中的 `updateInput` / `showError` 是宿主业务回调。Compose 完整示例见 [README](../README.md#android最简扫描页)。不要重新把新接口封装成全局 SharedFlow；Activity Result 的恢复需要稳定注册，不能保证进程死亡前任意调用协程继续执行。
+上述代码中的 `updateInput` / `showError` 是宿主业务回调。Compose 可运行示例见 [Android demo](../app/src/main/java/com/d10ng/qrcode/demo/MainActivity.kt)。不要重新把新接口封装成全局 SharedFlow；Activity Result 的恢复需要稳定注册，不能保证进程死亡前任意调用协程继续执行。
 
 ## 行为变化
 
