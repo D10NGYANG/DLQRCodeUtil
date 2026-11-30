@@ -1,5 +1,7 @@
 *.iml
 .codegraph/
+**/xcuserdata/
+**/*.xcuserstate
 /.gradle
 /.kotlin
 /local.properties

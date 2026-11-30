@@ -40,6 +40,7 @@ internal class BarcodeScannerController(
     private var paused = false
     private var closed = false
     private var active = false
+    private var pendingDismissal = false
     private var lastMetadataTime = Double.NEGATIVE_INFINITY
     private val observers = mutableListOf<Any>()
     private val closeButton = UIButton.buttonWithType(UIButtonTypeSystem)
@@ -89,6 +90,7 @@ internal class BarcodeScannerController(
 
     override fun viewDidAppear(animated: Boolean) {
         super.viewDidAppear(animated)
+        pendingDismissal = false
         visible = true
         prepareCamera()
         updateRunning()
@@ -97,13 +99,15 @@ internal class BarcodeScannerController(
     override fun viewWillDisappear(animated: Boolean) {
         visible = false
         updateRunning()
+        pendingDismissal = isBeingDismissed() || isMovingFromParentViewController() ||
+            navigationController?.isBeingDismissed() == true
         super.viewWillDisappear(animated)
     }
 
     override fun viewDidDisappear(animated: Boolean) {
         super.viewDidDisappear(animated)
-        if (isBeingDismissed() || isMovingFromParentViewController() ||
-            navigationController?.isBeingDismissed() == true) cancel()
+        // A cancelled interactive pop reappears instead of completing disappearance.
+        if (pendingDismissal) cancel()
     }
 
     override fun viewDidLayoutSubviews() {
@@ -166,7 +170,7 @@ internal class BarcodeScannerController(
     /** Unsupported hardware leaves the torch off. */
     fun setTorchEnabled(enabled: Boolean) {
         checkMainThread()
-        if (closed || !ready) return
+        if (closed || !ready || !visible || !active || paused) return
         torchRequested = enabled
         torchButton.setTitle(if (enabled) "关闭手电筒" else "手电筒", UIControlStateNormal)
         torchButton.accessibilityLabel = if (enabled) "关闭手电筒" else "打开手电筒"
@@ -335,12 +339,18 @@ internal class BarcodeScannerController(
 
     private fun updateRunning() {
         val shouldRun = ready && visible && active && !paused && !closed
+        if (!shouldRun) {
+            torchRequested = false
+            torchButton.setTitle("手电筒", UIControlStateNormal)
+            torchButton.accessibilityLabel = "打开手电筒"
+        }
         dispatch_async(sessionQueue) {
             val session = captureSession ?: return@dispatch_async
             if (shouldRun && !queueClosed) {
                 if (!session.running) session.startRunning()
-            } else if (session.running) {
-                session.stopRunning()
+            } else {
+                turnOffTorch()
+                if (session.running) session.stopRunning()
             }
         }
     }
@@ -355,21 +365,31 @@ internal class BarcodeScannerController(
     }
 
     private fun configureFrameRate(device: AVCaptureDevice) {
-        if (options.scanIntervalMillis == 0L) return
         val ranges = device.activeFormat.videoSupportedFrameRateRanges.filterIsInstance<AVFrameRateRange>()
-        val requested = (1000.0 / options.scanIntervalMillis).coerceAtMost(30.0)
+        val requested = if (options.scanIntervalMillis == 0L) null else (1000.0 / options.scanIntervalMillis).coerceAtMost(30.0)
         val range = ranges.minByOrNull { range ->
-            kotlin.math.abs(requested - requested.coerceIn(range.minFrameRate, range.maxFrameRate))
-        } ?: return
-        val fps = requested.coerceIn(range.minFrameRate, range.maxFrameRate)
+            if (requested == null) 0.0 else kotlin.math.abs(requested - requested.coerceIn(range.minFrameRate, range.maxFrameRate))
+        }
         if (!device.lockForConfiguration(null)) return
         try {
-            val duration = CMTimeMake(1_000_000, (fps * 1_000_000).toInt())
-            device.activeVideoMaxFrameDuration = duration
-            device.activeVideoMinFrameDuration = duration
+            if (requested != null && range != null) {
+                val fps = requested.coerceIn(range.minFrameRate, range.maxFrameRate)
+                val duration = CMTimeMake(1_000_000, (fps * 1_000_000).toInt())
+                device.activeVideoMaxFrameDuration = duration
+                device.activeVideoMinFrameDuration = duration
+            }
+            if (device.isFocusModeSupported(AVCaptureFocusModeContinuousAutoFocus)) {
+                device.focusMode = AVCaptureFocusModeContinuousAutoFocus
+            }
         } finally {
             device.unlockForConfiguration()
         }
+    }
+
+    private fun turnOffTorch() {
+        val device = captureDevice ?: return
+        if (!device.hasTorch || !device.isTorchModeSupported(AVCaptureTorchModeOff) || !device.lockForConfiguration(null)) return
+        try { device.torchMode = AVCaptureTorchModeOff } finally { device.unlockForConfiguration() }
     }
 
     private fun failFromQueue(error: ScanError, message: String) {
@@ -387,6 +407,7 @@ internal class BarcodeScannerController(
         previewLayer.session = null
         dispatch_async(sessionQueue) {
             queueClosed = true
+            turnOffTorch()
             metadataOutput?.setMetadataObjectsDelegate(null, null)
             captureSession?.let { session ->
                 if (session.running) session.stopRunning()

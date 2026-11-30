@@ -64,6 +64,12 @@ publishing {
         }
     }
     repositories {
+        providers.gradleProperty("mavenRepositoryPath").orNull?.let { repositoryPath ->
+            maven {
+                name = "publicLocal"
+                url = uri(repositoryPath)
+            }
+        }
         maven {
             name = "build"
             url = uri(rootProject.layout.buildDirectory.dir("maven"))
