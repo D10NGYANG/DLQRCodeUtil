@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dlqr_close">关闭</string>
+    <string name="dlqr_scan_hint">将条形码或二维码放入画面</string>
+    <string name="dlqr_torch_on">打开手电筒</string>
+    <string name="dlqr_torch_off">关闭手电筒</string>
+</resources>

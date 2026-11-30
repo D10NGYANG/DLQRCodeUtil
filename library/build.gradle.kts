@@ -1,93 +1,79 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.kapt")
-    id("org.jetbrains.kotlin.plugin.parcelize")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("maven-publish")
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kmp.library)
+    `maven-publish`
 }
 
-group = "com.github.D10NGYANG"
-version = "0.1.2"
-
-android {
-    namespace = "com.d10ng.qrcode"
-    compileSdk = android_compile_sdk
-
-    defaultConfig {
-        minSdk = android_min_sdk
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+kotlin {
+    android {
+        namespace = "com.d10ng.qrcode"
+        compileSdk = 37
+        minSdk = 26
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        androidResources { enable = true }
+        withHostTestBuilder {}.configure {}
+        withDeviceTestBuilder { sourceSetTreeName = "test" }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+    val framework = XCFramework("DLQRCodeUtil")
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "DLQRCodeUtil"
+            isStatic = true
+            binaryOption("bundleId", "com.d10ng.qrcode")
+            freeCompilerArgs += "-Xoverride-konan-properties=osVersionMin.ios_arm64=15.4;osVersionMin.ios_simulator_arm64=15.4"
+            framework.add(this)
+        }
     }
-    kotlin {
-        jvmToolchain(8)
-    }
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
+    sourceSets {
+        commonTest.dependencies { implementation(kotlin("test")) }
+        androidMain.dependencies {
+            implementation(libs.androidx.core)
+            api(libs.androidx.activity)
+            api(libs.androidx.lifecycle)
+            api(libs.camera.core)
+            api(libs.camera.view)
+            implementation(libs.camera.camera2)
+            implementation(libs.camera.lifecycle)
+            implementation(libs.zxing)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit)
+            implementation(libs.zxing)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.test.junit)
+            implementation(libs.zxing)
         }
     }
 }
-
-dependencies {
-    // Android
-    implementation("androidx.core:core-ktx:$androidx_core_ver")
-
-    // 单元测试（可选）
-    testImplementation("junit:junit:4.13.2")
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-
-    // jetpack compose 框架
-    implementation("com.github.D10NGYANG:DLJetpackComposeUtil:$dl_compose_ver")
-    // 通用APP工具
-    implementation("com.github.D10NGYANG:DLAppUtil:$dl_app_ver")
-
-    // CameraX
-    api("androidx.camera:camera-camera2:$androidx_camera_ver")
-    api("androidx.camera:camera-lifecycle:$androidx_camera_ver")
-    api("androidx.camera:camera-view:$androidx_camera_ver")
-
-    // Zxing
-    api("com.google.zxing:core:3.5.3")
-}
-
-val bds100MavenUsername: String by project
-val bds100MavenPassword: String by project
-
-afterEvaluate {
-    publishing {
-        publications {
-            create("release", MavenPublication::class) {
-                artifactId = "DLQRCodeUtil"
-                from(components.getByName("release"))
-            }
+publishing {
+    publications.withType<MavenPublication>().configureEach {
+        artifactId = if (name == "kotlinMultiplatform") "DLQRCodeUtil" else "DLQRCodeUtil-${name.lowercase()}"
+        pom {
+            name.set("DLQRCodeUtil")
+            description.set("Offline Android and iOS barcode scanning with native cameras")
+            url.set("https://github.com/D10NGYANG/DLQRCodeUtil")
+            licenses { license { name.set("MIT License"); url.set("https://opensource.org/licenses/MIT") } }
+            scm { url.set("https://github.com/D10NGYANG/DLQRCodeUtil") }
         }
-        repositories {
-            maven {
-                url = uri("/Users/d10ng/project/kotlin/maven-repo/repository")
-            }
-            maven {
-                credentials {
-                    username = bds100MavenUsername
-                    password = bds100MavenPassword
-                }
-                setUrl("https://nexus.bds100.com/repository/maven-releases/")
+    }
+    repositories {
+        maven {
+            name = "build"
+            url = uri(rootProject.layout.buildDirectory.dir("maven"))
+        }
+        maven {
+            name = "bds100"
+            url = uri("https://nexus.bds100.com/repository/maven-releases/")
+            credentials {
+                username = providers.gradleProperty("bds100MavenUsername").orNull
+                password = providers.gradleProperty("bds100MavenPassword").orNull
             }
         }
     }

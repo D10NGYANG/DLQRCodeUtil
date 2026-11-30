@@ -1,62 +1,44 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.kapt")
-    id("org.jetbrains.kotlin.plugin.parcelize")
-    id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
-
 android {
     namespace = "com.d10ng.qrcode.demo"
-    compileSdk = android_compile_sdk
-
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.d10ng.qrcode.demo"
-        minSdk = android_min_sdk
-        targetSdk = android_target_sdk
-        versionCode = 1
-        versionName = "0.0.1"
-
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 10000
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        vectorDrawables {
-            useSupportLibrary = true
-        }
     }
-
+    buildFeatures { compose = true }
     buildTypes {
         release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
-    }
-    kotlin {
-        jvmToolchain(8)
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
-
+kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 dependencies {
-
-    // Android
-    implementation("androidx.core:core-ktx:$androidx_core_ver")
-
-    // 单元测试（可选）
-    testImplementation("junit:junit:4.13.2")
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-
-    // jetpack compose 框架
-    implementation("com.github.D10NGYANG:DLJetpackComposeUtil:$dl_compose_ver")
-    // 通用APP工具
-    implementation("com.github.D10NGYANG:DLAppUtil:$dl_app_ver")
-
     implementation(project(":library"))
-    // 内存泄漏检查
-    debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    debugImplementation(libs.compose.tooling)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.junit)
+    debugImplementation(libs.compose.test.manifest)
 }

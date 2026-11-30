@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dlqr_close">Close</string>
+    <string name="dlqr_scan_hint">Point the camera at a barcode or QR code</string>
+    <string name="dlqr_torch_on">Turn on light</string>
+    <string name="dlqr_torch_off">Turn off light</string>
+</resources>
