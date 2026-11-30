@@ -29,6 +29,7 @@ internal class BarcodeScanActivity : ComponentActivity() {
     private var completed = false
     private var permissionRequested = false
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionRequested = false
         if (granted) startScanner() else complete(ScanResult.Failure(ScanError.PERMISSION_DENIED))
     }
 
@@ -117,6 +118,7 @@ internal class BarcodeScanActivity : ComponentActivity() {
         })
         permissionRequested = savedInstanceState?.getBoolean("permissionRequested") ?: false
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            permissionRequested = false
             startScanner()
         } else if (!permissionRequested) {
             permissionRequested = true

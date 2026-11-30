@@ -12,6 +12,7 @@ import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -152,6 +153,48 @@ class BarcodeAnalyzerDeviceTest {
         }
     }
 
+    @Test
+    fun resampledSyntheticCameraFrameUsesLocalThresholdFallback() {
+        val image = resampledFrame()
+        val results = mutableListOf<ScanResult>()
+        val frame = frame(image)
+        BarcodeAnalyzer(ScanOptions(setOf(BarcodeFormat.CODE_128)), onResult = results::add).analyze(frame.image)
+        assertEquals(listOf(ScanResult.Success(Barcode("00123456", BarcodeFormat.CODE_128))), results)
+        assertEquals(1, frame.closed)
+        assertNull(BarcodeDecoder(setOf(BarcodeFormat.QR_CODE)).decode(ByteBuffer.wrap(image.data), image.width, image.height))
+    }
+
+    @Test
+    fun reportsFallbackAndBlankFrameLatency() {
+        val cases = listOf(
+            "resampled_code128" to resampledFrame(),
+            "blank_720p" to Encoded(ByteArray(1280 * 720) { 235.toByte() }, 1280, 720),
+        )
+        for ((label, image) in cases) {
+            val decoder = BarcodeDecoder()
+            val buffer = ByteBuffer.wrap(image.data)
+            repeat(10) { decoder.decode(buffer, image.width, image.height) }
+            val durations = LongArray(60) {
+                val start = System.nanoTime()
+                val result = decoder.decode(buffer, image.width, image.height)
+                val elapsed = System.nanoTime() - start
+                if (label == "blank_720p") assertNull(result) else assertEquals(BarcodeFormat.CODE_128, result?.format)
+                elapsed
+            }.sorted()
+            InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
+                putString("stream", "DLQRCode $label ${image.width}x${image.height}: n=60 p50_us=${durations[29] / 1_000} p95_us=${durations[56] / 1_000}\n")
+            })
+        }
+    }
+
+    private fun resampledFrame(): Encoded {
+        val row = InstrumentationRegistry.getInstrumentation().context.assets.open("resampled-code128-row.y").use { it.readBytes() }
+        assertEquals(720, row.size)
+        val bytes = ByteArray(720 * 160) { 235.toByte() }
+        for (y in 40 until 120) row.copyInto(bytes, y * 720)
+        return Encoded(bytes, 720, 160)
+    }
+
     private data class Encoded(val data: ByteArray, val width: Int, val height: Int)
 
     private fun encode(text: String, format: BarcodeFormat): Encoded {
@@ -182,18 +225,19 @@ class BarcodeAnalyzerDeviceTest {
             }
         } as ImageInfo
         lateinit var frame: Frame
-        val image = Proxy.newProxyInstance(ImageProxy::class.java.classLoader, arrayOf(ImageProxy::class.java)) { _, method, _ ->
-            when (method.name) {
-                "close" -> { frame.closed++; null }
-                "getWidth" -> encoded.width
-                "getHeight" -> encoded.height
-                "getFormat" -> format
-                "getCropRect" -> Rect(0, 0, encoded.width, encoded.height)
-                "getImageInfo" -> info
-                "getPlanes" -> if (brokenPlane) throw IllegalStateException("Synthetic plane failure") else arrayOf(plane)
-                else -> throw UnsupportedOperationException(method.name)
-            }
-        } as ImageProxy
+        // A reflection proxy resolves even API-33-only default return types on API 31.
+        val image = object : ImageProxy {
+            override fun close() { frame.closed++ }
+            override val width = encoded.width
+            override val height = encoded.height
+            override val format = format
+            override val cropRect get() = Rect(0, 0, encoded.width, encoded.height)
+            override fun setCropRect(rect: Rect?) = Unit
+            override fun getImageInfo() = info
+            override fun getImage(): android.media.Image? = null
+            override fun getPlanes(): Array<ImageProxy.PlaneProxy> =
+                if (brokenPlane) throw IllegalStateException("Synthetic plane failure") else arrayOf(plane)
+        }
         frame = Frame(image)
         return frame
     }

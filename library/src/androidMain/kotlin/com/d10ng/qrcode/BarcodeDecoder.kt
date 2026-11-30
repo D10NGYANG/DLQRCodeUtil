@@ -1,11 +1,16 @@
 package com.d10ng.qrcode
 
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.Binarizer
 import com.google.zxing.DecodeHintType
+import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.common.BitArray
+import com.google.zxing.common.BitMatrix
+import com.google.zxing.oned.MultiFormatOneDReader
 import java.nio.ByteBuffer
 
 /**
@@ -19,15 +24,16 @@ class BarcodeDecoder(
     private val tryInverted: Boolean = false,
 ) {
     private val formats = formats.toSet().also { require(it.isNotEmpty()) }
-    private val reader = MultiFormatReader().apply {
-        setHints(buildMap {
-            put(DecodeHintType.POSSIBLE_FORMATS, formats.map { com.google.zxing.BarcodeFormat.valueOf(it.name) })
-            if (tryHarder) put(DecodeHintType.TRY_HARDER, true)
-        })
+    private val hints = buildMap<DecodeHintType, Any> {
+        put(DecodeHintType.POSSIBLE_FORMATS, formats.map { com.google.zxing.BarcodeFormat.valueOf(it.name) })
+        if (tryHarder) put(DecodeHintType.TRY_HARDER, true)
     }
-    private val hasLinearFormat = formats.any {
+    private val reader = MultiFormatReader().apply { setHints(hints) }
+    private val linearFormats = formats.filter {
         it !in setOf(BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX, BarcodeFormat.AZTEC, BarcodeFormat.PDF_417)
     }
+    private val linearReader = if (linearFormats.isEmpty()) null else MultiFormatOneDReader(hints +
+        (DecodeHintType.POSSIBLE_FORMATS to linearFormats.map { com.google.zxing.BarcodeFormat.valueOf(it.name) }))
     private var packed = ByteArray(0)
     private var rotated = ByteArray(0)
 
@@ -87,28 +93,40 @@ class BarcodeDecoder(
         }
         decodePacked(data, uprightWidth, uprightHeight)?.let { return it }
         // A correctly oriented camera frame may still contain a vertical one-dimensional label.
-        if (hasLinearFormat) {
+        if (linearReader != null) {
             val target = if (data === packed) {
                 if (rotated.size != size) rotated = ByteArray(size)
                 rotated
             } else packed
             rotate(data, target, uprightWidth, uprightHeight, 90)
-            return decodePacked(target, uprightHeight, uprightWidth)
+            decodePacked(target, uprightHeight, uprightWidth, linearOnly = true)?.let { return it }
+            // Camera resampling can create faint edge pixels that ZXing's global row threshold
+            // promotes to false bars. Local thresholds recover them without scanning every row.
+            decodePacked(data, uprightWidth, uprightHeight, linearOnly = true, localThreshold = true)?.let { return it }
+            return decodePacked(target, uprightHeight, uprightWidth, linearOnly = true, localThreshold = true)
         }
         return null
     }
 
-    private fun decodePacked(data: ByteArray, width: Int, height: Int): Barcode? {
+    private fun decodePacked(
+        data: ByteArray,
+        width: Int,
+        height: Int,
+        linearOnly: Boolean = false,
+        localThreshold: Boolean = false,
+    ): Barcode? {
         val source = PlanarYUVLuminanceSource(data, width, height, 0, 0, width, height, false)
         for (inverted in 0..if (tryInverted) 1 else 0) {
             try {
-                val result = reader.decodeWithState(BinaryBitmap(HybridBinarizer(if (inverted == 1) source.invert() else source)))
+                val luminance = if (inverted == 1) source.invert() else source
+                val bitmap = BinaryBitmap(if (localThreshold) MatrixRowBinarizer(luminance) else HybridBinarizer(luminance))
+                val result = if (linearOnly) checkNotNull(linearReader).decode(bitmap, hints) else reader.decodeWithState(bitmap)
                 val format = BarcodeFormat.valueOf(result.barcodeFormat.name)
                 if (format in formats) return Barcode(result.text, format)
             } catch (_: ReaderException) {
                 // No decodable barcode is normal for most camera frames.
             } finally {
-                reader.reset()
+                if (linearOnly) linearReader?.reset() else reader.reset()
             }
         }
         return null
@@ -124,4 +142,11 @@ class BarcodeDecoder(
             target[destination] = source[y * width + x]
         }
     }
+}
+
+private class MatrixRowBinarizer(source: LuminanceSource) : Binarizer(source) {
+    private val local = HybridBinarizer(source)
+    override fun getBlackRow(y: Int, row: BitArray?): BitArray = local.blackMatrix.getRow(y, row)
+    override fun getBlackMatrix(): BitMatrix = local.blackMatrix
+    override fun createBinarizer(source: LuminanceSource): Binarizer = MatrixRowBinarizer(source)
 }

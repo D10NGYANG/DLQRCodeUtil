@@ -1,6 +1,12 @@
 package com.d10ng.qrcode
 
 import com.google.zxing.MultiFormatWriter
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.NotFoundException
+import com.google.zxing.PlanarYUVLuminanceSource
+import com.google.zxing.common.HybridBinarizer
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,6 +115,29 @@ class BarcodeDecoderTest {
         val inverted = image.bytes.map { (255 - (it.toInt() and 255)).toByte() }.toByteArray()
         assertEquals(" 00123456 ", BarcodeDecoder(setOf(BarcodeFormat.QR_CODE), tryInverted = true)
             .decode(ByteBuffer.wrap(inverted), image.width, image.height)?.rawText)
+    }
+
+    @Test
+    fun recoversResampledCameraEdgesWithoutRelaxingFormatFilter() {
+        // One luminance row captured from the emulator's synthetic 00123456 Code128 image.
+        val row = checkNotNull(javaClass.getResourceAsStream("/resampled-code128-row.y")).use { it.readBytes() }
+        assertEquals(720, row.size)
+        val bytes = ByteArray(720 * 160) { 235.toByte() }
+        for (y in 40 until 120) row.copyInto(bytes, y * 720)
+        val source = PlanarYUVLuminanceSource(bytes, 720, 160, 0, 0, 720, 160, false)
+        assertFailsWith<NotFoundException> {
+            MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), mapOf(
+                DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.CODE_128)))
+        }
+        val image = Image(bytes, 720, 160)
+        for (rotation in listOf(0, 90, 180, 270)) {
+            val turned = rotate(image, rotation)
+            val buffer = ByteBuffer.wrap(turned.bytes)
+            assertEquals(Barcode("00123456", BarcodeFormat.CODE_128), BarcodeDecoder(setOf(BarcodeFormat.CODE_128))
+                .decode(buffer, turned.width, turned.height))
+            assertNull(BarcodeDecoder(setOf(BarcodeFormat.QR_CODE)).decode(buffer, turned.width, turned.height))
+        }
+        assertEquals("00123456", BarcodeDecoder().decode(ByteBuffer.wrap(bytes), 720, 160)?.rawText)
     }
 
     @Test
